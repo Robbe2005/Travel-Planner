@@ -8,16 +8,14 @@ public class Trip {
     private String name;
     private int startDate;
     private int endDate;
-    private int pricePerNight;
     private List<Traveller> travellers = new ArrayList<>();
     private List<ItineraryItem> items = new ArrayList<>();
 
-    public Trip(int id, String name, int startDate, int endDate, int pricePerNight) {
+    public Trip(int id, String name, int startDate, int endDate) {
         this.id = id;
         this.name = name;
         this.startDate = startDate;
         this.endDate = endDate;
-        this.pricePerNight = pricePerNight;
     }
 
     public int getId() {
@@ -89,8 +87,7 @@ public class Trip {
     }
 
     public int getTotalPrice() {
-        int nights = Math.max(0, endDate - startDate);
-        int totalPrice = nights * pricePerNight;
+        int totalPrice = 0;
         for (ItineraryItem item : items) {
             totalPrice += item.getPrice();
         }

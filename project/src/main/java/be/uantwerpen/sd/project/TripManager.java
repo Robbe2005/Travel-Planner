@@ -1,11 +1,13 @@
 package be.uantwerpen.sd.project;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class TripManager {
     private static volatile TripManager instance;
-    private List<Trip> trips;
-    private List<Traveller> travellers;
+    private List<Trip> trips = new ArrayList<>();
+    private List<Traveller> travellers = new ArrayList<>();
+    private int lastId = 0;
 
     private TripManager() { }
 
@@ -20,8 +22,8 @@ public class TripManager {
         return instance;
     }
 
-    public void addTrip(int id, String name, int startDate, int endDate, int pricePerNight) { //creates trip object
-        Trip trip = new Trip(id, name, startDate, endDate, pricePerNight);
+    public void addTrip(int id, String name, int startDate, int endDate) { //creates trip object
+        Trip trip = new Trip(id, name, startDate, endDate);
         trips.add(trip);
     }
 
@@ -35,13 +37,16 @@ public class TripManager {
     }
 
     public void addTraveller(String name, int age, String contactInfo, String nationality) {
-        Traveller traveller = new Traveller(name, age, contactInfo, nationality);
+        int id;
+        id = lastId + 1;
+        lastId = id;
+        Traveller traveller = new Traveller(name, age, contactInfo, nationality, id);
         travellers.add(traveller);
     }
 
-    public void removeTraveller(String name){
+    public void removeTraveller(int id){
         for (Traveller traveller: travellers) {
-            if (traveller.getName().equals(name)) {
+            if (traveller.getId() == id) {
                 travellers.remove(traveller);
                 break;
             }

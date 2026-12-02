@@ -3,14 +3,16 @@ package be.uantwerpen.sd.project;
 public class Traveller {
     private String name;
     private int age;
+    private int id;
     private String contactInfo;
     private String nationality;
 
-    public Traveller(String name, int age, String contactInfo, String nationality) {
+    public Traveller(String name, int age, String contactInfo, String nationality, int id) {
         this.name = name;
         this.age = age;
         this.contactInfo = contactInfo;
         this.nationality = nationality;
+        this.id = id;
     }
 
     public String getName() {
@@ -44,4 +46,12 @@ public class Traveller {
     public void changeNationality(String nationality) {
         this.nationality = nationality;
     }
+
+    public int getId() {
+        return id;
+    }
+
+    //public void changeId(int id) {
+    //    this.id = id;
+    //}
 }

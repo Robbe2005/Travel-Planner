@@ -1,6 +1,6 @@
 package be.uantwerpen.sd.project;
 
-public class ItineraryItem {
+public abstract class ItineraryItem {
     private int id;
     private String title;
     private int price;
@@ -64,4 +64,6 @@ public class ItineraryItem {
     public void changeLocation(String location) {
         this.location = location;
     }
+
+    public abstract String getType();
 }
