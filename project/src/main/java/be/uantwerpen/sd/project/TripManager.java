@@ -20,8 +20,8 @@ public class TripManager {
         return instance;
     }
 
-    public void addTrip(int id, String name, int startDate, int endDate) { //creates trip object
-        Trip trip = new Trip(id, name, startDate, endDate);
+    public void addTrip(int id, String name, int startDate, int endDate, int pricePerNight) { //creates trip object
+        Trip trip = new Trip(id, name, startDate, endDate, pricePerNight);
         trips.add(trip);
     }
 
