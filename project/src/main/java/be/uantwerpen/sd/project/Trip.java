@@ -78,14 +78,6 @@ public class Trip {
         items.remove(item);
     }
 
-    public int getPricePerNight(){
-        return pricePerNight;
-    }
-
-    public void changePricePerNight(int pricePerNight) {
-        this.pricePerNight = pricePerNight;
-    }
-
     public int getTotalPrice() {
         int totalPrice = 0;
         for (ItineraryItem item : items) {
