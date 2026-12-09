@@ -4,7 +4,7 @@ public abstract class ItineraryItem {
     private int id;
     private String title;
     private String description;
-    private int price;
+    private int price; // in eurocenten (0 bij gratis)
 
     public ItineraryItem(int id, String title, String description, int price) {
         this.id = id;
@@ -29,20 +29,20 @@ public abstract class ItineraryItem {
         this.title = title;
     }
 
-    public int getPrice() {
-        return price;
-    }
-
-    public void changePrice(int price) {
-        this.price = price;
-    }
-
     public String getDescription() {
         return description;
     }
 
     public void changeDescription(String description) {
         this.description = description;
+    }
+
+    public int getPrice() {
+        return price;
+    }
+
+    public void changePrice(int price) {
+        this.price = price;
     }
 
     public abstract String getType();

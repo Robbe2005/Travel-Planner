@@ -1,21 +1,54 @@
 package be.uantwerpen.sd.project;
 
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
-public class Trip {
+public class Trip implements Subject {
     private int id;
     private String name;
     private int startDate;
     private int endDate;
     private List<Traveller> travellers = new ArrayList<>();
     private List<ItineraryItem> items = new ArrayList<>();
+    private final Set<Observer> observers = ConcurrentHashMap.newKeySet();
 
     public Trip(int id, String name, int startDate, int endDate) {
         this.id = id;
         this.name = name;
         this.startDate = startDate;
         this.endDate = endDate;
+    }
+
+    @Override
+    public void addObserver(Observer o) {
+        if (o != null) {
+            observers.add(o);
+        }
+    }
+
+    @Override
+    public void removeObserver(Observer o) {
+        observers.remove(o);
+    }
+
+    @Override
+    public void notifyObservers(String event, Object payload) {
+        for (Observer o : observers) {
+            o.update(event, payload);
+        }
+    }
+
+    public void changeItemPrice(ItineraryItem item, int newPrice) {
+        if (item == null || !items.contains(item)) {
+            return;
+        }
+        int oldPrice = item.getPrice();
+        if (oldPrice != newPrice) {
+            item.changePrice(newPrice);
+            notifyObservers("priceChanged", new PriceChangeEvent(item, oldPrice, newPrice));
+        }
     }
 
     public int getId() {
@@ -55,13 +88,16 @@ public class Trip {
     }
 
     public void addTraveller(Traveller traveller) {
-        if (!travellers.contains(traveller)) {
+        if (traveller != null && !travellers.contains(traveller)) {
             travellers.add(traveller);
+            addObserver(traveller);
         }
     }
 
     public void removeTraveller(Traveller traveller) {
-        travellers.remove(traveller);
+        if (travellers.remove(traveller)) {
+            removeObserver(traveller);
+        }
     }
 
     public List<ItineraryItem> getItineraryItems() {
@@ -69,7 +105,7 @@ public class Trip {
     }
 
     public void addItineraryItem(ItineraryItem item) {
-        if (!items.contains(item)) {
+        if (item != null && !items.contains(item)) {
             items.add(item);
         }
     }

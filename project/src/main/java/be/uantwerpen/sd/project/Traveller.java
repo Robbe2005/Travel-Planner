@@ -1,6 +1,6 @@
 package be.uantwerpen.sd.project;
 
-public class Traveller {
+public class Traveller implements Observer {
     private String name;
     private int age;
     private int id;
@@ -13,6 +13,16 @@ public class Traveller {
         this.contactInfo = contactInfo;
         this.nationality = nationality;
         this.id = id;
+    }
+
+    @Override
+    public void update(String event, Object payload) {
+        if ("priceChanged".equals(event) && payload instanceof PriceChangeEvent change) {
+            System.out.println("Notificatie voor " + name + ": prijs van '"
+                    + change.item().getTitle() + "' gewijzigd van "
+                    + (change.oldPrice() / 100.0) + " EUR naar "
+                    + (change.newPrice() / 100.0) + " EUR.");
+        }
     }
 
     public String getName() {

@@ -5,13 +5,20 @@ import java.util.List;
 
 public class ViewApp {
     public static void main(String[] args) {
+        // 1. Trip en reizigers aanmaken en koppelen
+        Trip trip = new Trip(1, "Citytrip Parijs", 20261210, 20261212);
+
+        Traveller alice = new Traveller("Alice", 22, "alice@example.com", "BE", 1);
+        Traveller bob = new Traveller("Bob", 24, "bob@example.com", "NL", 2);
+
+        trip.addTraveller(alice);
+        trip.addTraveller(bob);
+
+        // 2. Items aanmaken via Factory Method creators en toevoegen aan de Trip
         ItemCreator transportCreator = new TransportCreator();
-        ItemCreator hospitalityCreator = new HospitalityCreator();
         ItemCreator activityCreator = new ActivityCreator();
 
-        List<ItineraryItem> itinerary = new ArrayList<>();
-
-        itinerary.add(transportCreator.create(
+        ItineraryItem train = transportCreator.create(
                 1,
                 "Trein naar Parijs",
                 "Snelle verbinding",
@@ -19,12 +26,12 @@ public class ViewApp {
                 new ItemDetails.TransportDetails(
                         "Antwerpen-Centraal",
                         "Parijs",
-                        "67 april",
-                        "69 april"
+                        "08:15",
+                        "10:12"
                 )
-        ));
+        );
 
-        itinerary.add(activityCreator.create(
+        ItineraryItem louvre = activityCreator.create(
                 2,
                 "Louvre bezoek",
                 "Rondleiding door Louvre",
@@ -34,13 +41,22 @@ public class ViewApp {
                         "10u",
                         67
                 )
-        ));
+        );
 
-        int totalCents = 0;
-        for (ItineraryItem item : itinerary) {
-            System.out.println("[" + item.getType() + "] #" + item.getId() + " - " + item.getTitle() + " (" + (item.getPrice() / 100.0) + " EUR)");
-            totalCents += item.getPrice();
-        }
-        System.out.println("Totale kost: " + (totalCents / 100.0) + " EUR");
+        trip.addItineraryItem(train);
+        trip.addItineraryItem(louvre);
+
+        System.out.println("Startprijs trip: " + (trip.getTotalPrice() / 100.0) + " EUR");
+
+        // 3. Prijs wijzigen via Trip -> triggert Observer notificaties naar Alice en Bob
+        System.out.println("\n--- Prijs van trein wijzigen ---");
+        trip.changeItemPrice(train, 75000);
+
+        // 4. Zelfde prijs doorgeven -> mag geen onnodige notificatie sturen
+        System.out.println("\n--- Zelfde prijs nogmaals doorgeven ---");
+        trip.changeItemPrice(train, 75000);
+
+        // 5. Nieuwe totale trip-prijs tonen
+        System.out.println("\nNieuwe totale prijs trip: " + (trip.getTotalPrice() / 100.0) + " EUR");
     }
 }
