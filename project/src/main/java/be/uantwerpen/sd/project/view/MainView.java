@@ -2,6 +2,7 @@ package be.uantwerpen.sd.project.view;
 
 import be.uantwerpen.sd.project.ActivityItem;
 import be.uantwerpen.sd.project.HospitalityItem;
+import be.uantwerpen.sd.project.ItemSortStrategy;
 import be.uantwerpen.sd.project.ItineraryItem;
 import be.uantwerpen.sd.project.Traveller;
 import be.uantwerpen.sd.project.TransportItem;
@@ -13,6 +14,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -26,6 +28,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -59,6 +62,8 @@ public class MainView extends BorderPane {
     private final Button removeButton = new Button("Remove item");
     private final Button priceButton = new Button("Change price");
 
+    private final ComboBox<ItemSortStrategy> sortBox = new ComboBox<>();
+
     private final Button addTripButton = new Button("Add trip");
     private final Button removeTripButton = new Button("Remove trip");
     private final Button addTravellerButton = new Button("Add traveller");
@@ -73,6 +78,7 @@ public class MainView extends BorderPane {
     private Consumer<TravellerRequest> onAddTraveller = request -> { };
     private Consumer<Traveller> onRemoveTraveller = traveller -> { };
     private Supplier<List<Traveller>> availableTravellers = List::of;
+    private Consumer<ItemSortStrategy> onSortStrategySelected = strategy -> { };
 
     public MainView() {
         setPadding(new Insets(12));
@@ -80,6 +86,7 @@ public class MainView extends BorderPane {
         configureTripList();
         configureItemList();
         configureTravellerList();
+        configureSortBox();
         configureButtons();
 
         GridPane columns = new GridPane();
@@ -131,6 +138,16 @@ public class MainView extends BorderPane {
         this.onRemoveTraveller = handler;
     }
 
+    public void setOnSortStrategySelected(Consumer<ItemSortStrategy> handler) {
+        this.onSortStrategySelected = handler;
+    }
+
+    /** Fills the "Sort by" drop-down and selects the first strategy. */
+    public void setSortStrategies(List<ItemSortStrategy> strategies) {
+        sortBox.getItems().setAll(strategies);
+        sortBox.getSelectionModel().selectFirst();
+    }
+
     /** Lets the "add traveller" form offer the travellers that exist but are not yet on the selected trip. */
     public void setAvailableTravellers(Supplier<List<Traveller>> supplier) {
         this.availableTravellers = supplier;
@@ -148,8 +165,11 @@ public class MainView extends BorderPane {
         tripList.getSelectionModel().select(trip);
     }
 
-    /** Shows the items and travellers of the given trip in the middle and right column. null clears them. */
-    public void showTrip(Trip trip) {
+    /**
+     * Shows the given trip: its items (in the order given, the view does not sort) in the middle column
+     * and its travellers in the right column. A null trip clears both columns.
+     */
+    public void showTrip(Trip trip, List<ItineraryItem> items) {
         if (trip == null) {
             itemsTitle.setText("Itinerary");
             totalLabel.setText("");
@@ -161,15 +181,15 @@ public class MainView extends BorderPane {
         itemsTitle.setText("Itinerary - " + trip.getName());
         totalLabel.setText("Total price: " + ViewFormat.price(trip.getTotalPrice()));
         travellersTitle.setText("Travellers (" + trip.getTravellers().size() + ")");
-        itemList.setItems(FXCollections.observableArrayList(trip.getItineraryItems()));
+        itemList.setItems(FXCollections.observableArrayList(items));
         travellerList.setItems(FXCollections.observableArrayList(trip.getTravellers()));
     }
 
-    /** Re-reads the selected trip from the model (after items were added, removed or changed). */
-    public void refresh() {
+    /** Redraws the selected trip (after items were added, removed or changed), showing the items in the given order. */
+    public void refresh(List<ItineraryItem> items) {
         ItineraryItem selectedItem = itemList.getSelectionModel().getSelectedItem();
         tripList.refresh();
-        showTrip(tripList.getSelectionModel().getSelectedItem());
+        showTrip(tripList.getSelectionModel().getSelectedItem(), items);
         if (selectedItem != null && itemList.getItems().contains(selectedItem)) {
             itemList.getSelectionModel().select(selectedItem);
         }
@@ -208,8 +228,10 @@ public class MainView extends BorderPane {
         itemsTitle.setStyle(HEADER_STYLE);
         HBox buttons = new HBox(8, addButton, removeButton, priceButton);
         buttons.setAlignment(Pos.CENTER_LEFT);
+        HBox sortRow = new HBox(8, new Label("Sort by:"), sortBox);
+        sortRow.setAlignment(Pos.CENTER_LEFT);
         VBox.setVgrow(itemList, Priority.ALWAYS);
-        return new VBox(8, itemsTitle, totalLabel, itemList, buttons);
+        return new VBox(8, itemsTitle, totalLabel, sortRow, itemList, buttons);
     }
 
     private VBox buildTravellersColumn() {
@@ -311,6 +333,25 @@ public class MainView extends BorderPane {
                             traveller.getName() + " (" + traveller.getAge() + ")",
                             traveller.getNationality() + "  |  " + traveller.getContactInfo()));
                 }
+            }
+        });
+    }
+
+    private void configureSortBox() {
+        sortBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(ItemSortStrategy strategy) {
+                return strategy == null ? "" : strategy.getName();
+            }
+
+            @Override
+            public ItemSortStrategy fromString(String text) {
+                return null;
+            }
+        });
+        sortBox.valueProperty().addListener((obs, oldStrategy, strategy) -> {
+            if (strategy != null) {
+                onSortStrategySelected.accept(strategy);
             }
         });
     }

@@ -1,5 +1,20 @@
 package be.uantwerpen.sd.project;
 
+import be.uantwerpen.sd.project.ActivityCreator;
+import be.uantwerpen.sd.project.AlphabeticalSortStrategy;
+import be.uantwerpen.sd.project.HospitalityCreator;
+import be.uantwerpen.sd.project.InsertionOrderStrategy;
+import be.uantwerpen.sd.project.ItemCreator;
+import be.uantwerpen.sd.project.ItemDetails;
+import be.uantwerpen.sd.project.ItemSortStrategy;
+import be.uantwerpen.sd.project.ItemSorter;
+import be.uantwerpen.sd.project.ItineraryItem;
+import be.uantwerpen.sd.project.PriceSortStrategy;
+import be.uantwerpen.sd.project.PriceChangeEvent;
+import be.uantwerpen.sd.project.TransportCreator;
+import be.uantwerpen.sd.project.Traveller;
+import be.uantwerpen.sd.project.Trip;
+import be.uantwerpen.sd.project.TripManager;
 import be.uantwerpen.sd.project.view.MainView;
 import be.uantwerpen.sd.project.view.NewItemRequest;
 import be.uantwerpen.sd.project.view.NewTripRequest;
@@ -22,6 +37,13 @@ public class TripController {
     private final ItemCreator hospitalityCreator = new HospitalityCreator();
     private final ItemCreator activityCreator = new ActivityCreator();
 
+    // Strategy pattern: the available ways to order the itinerary, and the context that applies the chosen one.
+    private final List<ItemSortStrategy> sortStrategies = List.of(
+            new InsertionOrderStrategy(),
+            new PriceSortStrategy(),
+            new AlphabeticalSortStrategy());
+    private final ItemSorter sorter = new ItemSorter(sortStrategies.get(0));
+
     private Trip selectedTrip;
     private int nextItemId;
     private int nextTripId;
@@ -41,6 +63,8 @@ public class TripController {
         view.setOnAddTraveller(this::addTraveller);
         view.setOnRemoveTraveller(this::removeTraveller);
         view.setAvailableTravellers(this::availableTravellers);
+        view.setOnSortStrategySelected(this::changeSortStrategy);
+        view.setSortStrategies(sortStrategies);
 
         subscribeToTripEvents();
 
@@ -55,7 +79,7 @@ public class TripController {
 
     private void selectTrip(Trip trip) {
         selectedTrip = trip;
-        view.showTrip(trip);
+        view.showTrip(trip, orderedItems(trip));
     }
 
     private void addItem(NewItemRequest request) {
@@ -72,7 +96,7 @@ public class TripController {
                     request.details());
             nextItemId++;
             selectedTrip.addItineraryItem(item);
-            view.refresh();
+            refreshView();
         } catch (IllegalArgumentException e) {
             view.showError(e.getMessage());
         }
@@ -83,7 +107,7 @@ public class TripController {
             return;
         }
         selectedTrip.removeItineraryItem(item);
-        view.refresh();
+        refreshView();
     }
 
     private void changePrice(ItineraryItem item, int newPriceCents) {
@@ -96,7 +120,7 @@ public class TripController {
         }
         // The Trip notifies all its observers: the travellers and this controller (see subscribeToTripEvents).
         selectedTrip.changeItemPrice(item, newPriceCents);
-        view.refresh();
+        refreshView();
     }
 
     private void addTrip(NewTripRequest request) {
@@ -128,7 +152,7 @@ public class TripController {
         };
         // Trip.addTraveller also registers the traveller as an Observer of the trip.
         selectedTrip.addTraveller(traveller);
-        view.refresh();
+        refreshView();
     }
 
     private void removeTraveller(Traveller traveller) {
@@ -137,7 +161,7 @@ public class TripController {
         }
         // Only removes the traveller from this trip (and from the trip's observers); the traveller still exists.
         selectedTrip.removeTraveller(traveller);
-        view.refresh();
+        refreshView();
     }
 
     private List<Traveller> availableTravellers() {
@@ -146,7 +170,21 @@ public class TripController {
                 .toList();
     }
 
+    private void changeSortStrategy(ItemSortStrategy strategy) {
+        sorter.changeStrategy(strategy);
+        refreshView();
+    }
+
     // ---------------------------------------------------------------- helpers
+
+    /** The trip's items in the order of the currently chosen strategy (the trip's own list is not reordered). */
+    private List<ItineraryItem> orderedItems(Trip trip) {
+        return trip == null ? List.of() : sorter.sort(trip.getItineraryItems());
+    }
+
+    private void refreshView() {
+        view.refresh(orderedItems(selectedTrip));
+    }
 
     private ItemCreator creatorFor(ItemDetails details) {
         return switch (details) {
